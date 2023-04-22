@@ -1,0 +1,1 @@
+TODO: write about how to code and manage teams at C4C
