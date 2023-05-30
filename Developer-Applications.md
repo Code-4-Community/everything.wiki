@@ -64,7 +64,229 @@ In the *root directory* of the repo, run the following commands:
 
 ```sh
 yarn global add nx@latest # So that you won't need to prefix your nx commands with yarn all the time!
+nx g @nx/react:app url/client
+```
+
+You will be prompted to fill in details, answer CSS, No, and webpack.
+
+<img width="795" alt="image" src="https://github.com/Code-4-Community/everything/assets/23691775/fcf73ae5-d59b-4755-ba66-8427605a74a1">
+
+This command just created two new projects:
+- `/apps/url/client` is the React app which provides the user interface for our URL shortener
+- `/apps/url/client-e2e` is the Cypress project for end-to-end testing. We'll come back to this one shortly
+
+Run `nx serve url-client` in the root directory to start the React app, then navigate to http://localhost:4200
+
+<img width="1612" alt="image" src="https://github.com/Code-4-Community/everything/assets/23691775/809f6864-ae8d-411e-9d14-163c11158fff">
+
+As you can see, Nx has a beautiful default welcome page. Let's see the source code. Navigate to `/src/app/app.tsx` and make the following change:
+
+```diff
+import styles from './app.module.css';
+
+import NxWelcome from './nx-welcome';
+
+export function App() {
+  return (
+    <div>
++      <h1>Hello, World!</h1>
+-      <NxWelcome title="url-client" />
+    </div>
+  );
+}
+
+export default App;
+```
+
+And you should get the much less beautiful page below:
+
+<img width="1707" alt="image" src="https://github.com/Code-4-Community/everything/assets/23691775/ee3a512a-b491-4063-b1b0-7eaea587590e">
+
+For beginners to HTML and React, we just changed a source file and it automatically updated on our browser! We deleted the existing page by removing the `NxWelcome` component, and introduced an `h1` (Heading 1) tag with text of our own.
+
+---
+
+Our next step is to create a *minimally viable* UI. Lots of times we care most about getting something functional quickly. A pretty UI is critical when presenting to clients, but it can come later. Our plan will be to wire up all the essential parts of the app to get URL shortening to work properly, then we'll come back to styling at the end.
+
+The most minimal URL shortening UI I could think of was a form with a simple input field and submit button. All the URLs you shortened would then appear below in a bulleted list.
+
+```tsx
+
+
+export function App() {
+  return (
+    <div>
+      <h1>My URL Shortener</h1>
+      <form>
+        <label>URL</label>
+        <input placeholder="www.my-super-long-url-here.com/12345" />
+        <button>Generate</button>
+      </form>
+
+      <ul>
+        <li>ex.co/abcde - www.example.com/this/is/a/long/slug</li>
+      </ul>
+    </div>
+  );
+}
+
+export default App;
+
 ```
 
 
+<img width="694" alt="image" src="https://github.com/Code-4-Community/everything/assets/23691775/f23b8e12-66ff-4845-b096-3f79fc1a4b53">
 
+
+The user flow will be as follows:
+
+1. A user types in their long URL
+2. That URL is sent to our backend, which will store and generate a new short URL that redirects to the original
+3. The frontend adds this new URL to the bulleted list
+
+Since we don't have the backend up and running just yet, we'll emulate this behavior locally with a list of pairs of strings. Each pair will represent the original, and shortened URL.
+
+In Typescript we can encode our data definition as a type! Add the following to the top of the file:
+
+```ts
+type Shortened = {
+  original: string;
+  short: string;
+};
+```
+
+Now we can hook up the rest of the form together, and save local `Shortened` input to be displayed back to the user.
+
+To do this we'll need to use React "hooks", which efficiently repaint our webpage based on data and events from the user.
+
+One of the most common is `useState`, which stores local state for that React component. Let's add a state hook for the text input for a quick example:
+
+```tsx
+
+
+export function App() {
+  const [inputUrl, setInputUrl] = useState<string>('');
+  
+  return (
+    <div>
+      <h1>My URL Shortener</h1>
+      <p>{inputUrl}</p>
+      <form>
+        <label>URL</label>
+        <input
+          value={inputUrl}
+          onChange={(e) => {
+            setInputUrl(e.target.value);
+          }}
+          placeholder="www.my-super-long-url-here.com/12345"
+        />
+        <button type="submit">Generate</button>
+      </form>
+      ...
+
+```
+
+https://github.com/Code-4-Community/everything/assets/23691775/903e719d-cfe0-4de3-9856-8a72b4926e2f
+
+The other hook we'll learn about is `useCallback`, which comes in handy when using higher order functions. You might have noticed that pressing the submit button will reload the page. This isn't ideal! Let's fix that and take a closer look at how the browser really works.
+
+```tsx
+
+export function App() {
+  const [inputUrl, setInputUrl] = useState<string>('');
+
+  const onSubmit = useCallback(
+    (event: FormEvent) => {
+      event.preventDefault();
+      console.log(event);
+    },
+    []
+  );
+
+  return (
+    <div>
+      <h1>My URL Shortener</h1>
+      <p>{inputUrl}</p>
+      <form onSubmit={onSubmit}>
+    ...
+```
+
+Go ahead and press the button. Open up your developer console and you'll see a Javascript object printed to the console. Go ahead and inspect the object yourself.
+
+https://github.com/Code-4-Community/everything/assets/23691775/4b2254f0-8eff-4eda-aa9d-17bd247bf7aa
+
+
+Objects like these are propagated from elements, which bubble up the element tree (DOM) to an event handler, which determines what to do by either default behavior or a provided callback function.
+
+The default behavior for forms is to `POST` the data, which causes a page refresh. We don't want to do that so we `.preventDefault()`.
+
+---
+
+With that, we have all the ingredients we need to produce a minimal UI. With a few more uses of hooks we can get a functional UI:
+
+```tsx
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+
+import { FormEvent, useCallback, useState } from 'react';
+
+type Shortened = {
+  original: string;
+  short: string;
+};
+
+export function App() {
+  const [urls, setUrls] = useState<Array<Shortened>>([]);
+  const [inputUrl, setInputUrl] = useState<string>('');
+  const onSubmit = useCallback(
+    (event: FormEvent) => {
+      event.preventDefault();
+
+      const newUrl: Shortened = {
+        original: inputUrl,
+        short: 'short.com/123',
+      };
+
+      setUrls([newUrl, ...urls]);
+      setInputUrl('');
+    },
+    [urls, setUrls, inputUrl, setInputUrl]
+  );
+  return (
+    <div>
+      <h1>My URL Shortener</h1>
+      <form onSubmit={onSubmit}>
+        <label>URL</label>
+        <input
+          value={inputUrl}
+          onChange={(e) => {
+            setInputUrl(e.target.value);
+          }}
+          placeholder="www.my-super-long-url-here.com/12345"
+        />
+        <button type="submit">Generate</button>
+      </form>
+
+      <ul>
+        {urls.map((u) => (
+          <li>
+            {u.short} - {u.original}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export default App;
+```
+The final addition is the idiom of using `.map` to generate a list of elements based on local state. Those of you who remember `map` and `quasiquote` should feel pretty comfortable with this pattern!
+
+https://github.com/Code-4-Community/everything/assets/23691775/c3c7e1cc-ee06-4bfb-a47a-0ab66bde37ea
+
+
+With that our client is nearly done! The only part we have to replace is where we hardcode the shortened URL. Instead, we should delegate to a backend service which will do that for us. That's for the next section...
+
+
+## Backend logic to store original URLs, and produce shortened URLs
+
+Not yet complete...
