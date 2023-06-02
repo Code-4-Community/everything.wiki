@@ -501,9 +501,42 @@ Congratulations, you just hacked together an MVP! Start that Y-Combinator applic
 
 ## Enhancing the user interface with a component library
 
-Chakra Khan
+Right now our frontend is function but ugly.
 
-## Refactoring for peristence
+Our newest projects use [Chakra UI](https://chakra-ui.com/). Chakra is a simple and customizable component library.
+
+We can easily add Chakra to our project. 
+
+We'll more or less follow the [Getting Started](https://chakra-ui.com/getting-started) page on the website.
+
+Chakra should already be installed. First add the ChakraProvider component near the root of the component tree.
+
+`main.tsx` is an alright place to put this:
+
+```tsx
+import { StrictMode } from 'react';
+import * as ReactDOM from 'react-dom/client';
+import { ChakraProvider } from '@chakra-ui/react';
+
+import App from './app/app';
+
+const root = ReactDOM.createRoot(
+  document.getElementById('root') as HTMLElement
+);
+root.render(
+  <StrictMode>
+    <ChakraProvider>
+      <App />
+    </ChakraProvider>
+  </StrictMode>
+);
+```
+
+Now we can use Chakra. We style our components by passing specific props to Chakra components.
+
+
+
+## Refactoring for persistence
 
 Keep it SqlLite
 
