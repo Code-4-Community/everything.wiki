@@ -532,9 +532,91 @@ root.render(
 );
 ```
 
-Now we can use Chakra. We style our components by passing specific props to Chakra components.
+Now we can use Chakra. We style our components by passing specific props to Chakra components. 
 
+Check out the Chakra docs for more details https://chakra-ui.com/docs/styled-system/style-props
 
+I'll leave the exact styling up as a creative exercise, but this is what I came up with:
+
+<img width="1620" alt="image" src="https://github.com/Code-4-Community/everything/assets/23691775/a061b9f1-24d5-4d87-916c-488c5f39f71b">
+
+```tsx
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+
+import { FormEvent, useCallback, useState } from 'react';
+import axios from 'axios';
+import {
+  Button,
+  Container,
+  Text,
+  Input,
+  UnorderedList,
+  ListItem,
+  Link,
+} from '@chakra-ui/react';
+
+type Shortened = {
+  original: string;
+  short: string;
+};
+
+export function App() {
+  const [urls, setUrls] = useState<Array<Shortened>>([]);
+  const [inputUrl, setInputUrl] = useState<string>('');
+  const onSubmit = useCallback(
+    async (event: FormEvent) => {
+      event.preventDefault();
+
+      const response = await axios.post(`http://localhost:3333/api/shorten`, {
+        original: inputUrl,
+      });
+
+      const newUrl = response.data as Shortened;
+
+      setUrls([newUrl, ...urls]);
+      setInputUrl('');
+    },
+    [urls, setUrls, inputUrl, setInputUrl]
+  );
+
+  return (
+    <Container maxWidth="4xl" marginBlock={10} textAlign="center">
+      <Text fontSize="4xl">My URL Shortener</Text>
+      <form onSubmit={onSubmit}>
+        <Input
+          size="lg"
+          marginBlock={4}
+          value={inputUrl}
+          onChange={(e) => {
+            setInputUrl(e.target.value);
+          }}
+          placeholder="www.my-super-long-url-here.com/12345"
+        />
+        <Button type="submit" colorScheme="teal" size="lg">
+          Generate
+        </Button>
+      </form>
+
+      <UnorderedList textAlign="left">
+        {urls.map((u) => (
+          <ListItem>
+            <Link href={u.short} color="teal.500">
+              {u.short}
+            </Link>{' '}
+            - {u.original}
+          </ListItem>
+        ))}
+      </UnorderedList>
+    </Container>
+  );
+}
+
+export default App;
+```
+
+Go ahead and add your own flare! This is just an example.
+
+Chakra UI also has quite a few utilities for client side input validation. You might have noticed that we haven't validated *any* input. A malicious user could easily enter a bad URL, or enter a URL that has already been encoded (possibly changing a short URL to redirect somewhere else).
 
 ## Refactoring for persistence
 
