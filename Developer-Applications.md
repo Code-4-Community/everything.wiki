@@ -286,7 +286,150 @@ https://github.com/Code-4-Community/everything/assets/23691775/c3c7e1cc-ee06-4bf
 
 With that our client is nearly done! The only part we have to replace is where we hardcode the shortened URL. Instead, we should delegate to a backend service which will do that for us. That's for the next section...
 
+> 🛑 STOP! Our code might be functional but our React component is getting large. How might you begin to refactor this into smaller pieces?
 
 ## Backend logic to store original URLs, and produce shortened URLs
 
-Not yet complete...
+Let's start off by creating the new backend project. We'll be using Express which is an older but influential and simple library for creating web servers in Javascript/Typescript. Run the following in the *root directory*:
+
+```sh
+nx g @nx/express:app url/server
+```
+
+<img width="832" alt="image" src="https://github.com/Code-4-Community/everything/assets/23691775/7d678bec-4acd-4b79-8323-ac7b77d63efa">
+
+Now serve the backend!
+
+```sh
+nx serve url-server
+```
+
+And go into your browser and visit http://localhost:3333
+
+<img width="554" alt="image" src="https://github.com/Code-4-Community/everything/assets/23691775/a3abe468-67da-4596-a411-5d19cd22927f">
+
+Unlike the frontend, which communicates with the user via a visual UI (changes to the DOM), the backend will respond (and receive) JSON primarily.
+
+JSON is a data transfer language. That means that it's a language solely for the purpose of encoding structured data in a stringified form to be sent over the wire.
+
+The message, pretty printed in your browser, is represented by the following JSON:
+
+```json
+{
+  "message": "Welcome to url/server!"
+}
+```
+
+Go to `url/server/src/main.ts` and edit it to see the JSON response change:
+
+```diff
+import express from 'express';
+import * as path from 'path';
+
+const app = express();
+
+app.use('/assets', express.static(path.join(__dirname, 'assets')));
+
+app.get('/api', (req, res) => {
++  res.send({ my_new_message: 'Hey there! This is me, writing my own custom content.' });
+-  res.send({ message: 'Welcome to url/server!' });
+});
+
+const port = process.env.PORT || 3333;
+const server = app.listen(port, () => {
+  console.log(`Listening at http://localhost:${port}/api`);
+});
+server.on('error', console.error);
+```
+
+Go back to http://localhost:3333/api to see the changes reflected.
+
+<img width="631" alt="image" src="https://github.com/Code-4-Community/everything/assets/23691775/7fbac44f-9393-48a4-a750-75800b675ac8">
+
+Backend development will feel much more familiar to the ordinary programming you might have learned in class.
+
+Our backend really has one service, its only purpose is to consume a request with a long URL, then respond with a shortened URL. We might also include the original URL in the response for ease of use.
+
+We will install this functionally at the route/endpoint `POST /api/shorten`.
+
+It will expect JSON of the form:
+```json
+{
+  "original": "http://example.com/this-is-a-super-duper-long-url"
+}
+```
+and if successful, will respond with an HTTP status code of 201 with the JSON response of:
+```json
+{
+  "short": "http://localhost:3333/s/abc"
+  "original": "http://example.com/this-is-a-super-duper-long-url"
+}
+```
+
+Clearly we're going to need some function with the signature `LongUrl -> ShortUrl`. We'll also need to store this state within the Express application.
+
+Let's use a dumb, but effective method. For a newly issued URL ending in `/s/<id>` have the shortened ID be the total number of URLs issued so far.
+
+Finally we'll use the Express library to install a new POST endpoint for creating shortened urls, and an endpoint to redirect to original URLs.
+
+```ts
+import express from 'express';
+import * as path from 'path';
+
+// Mutable Application State
+
+/**
+ * A map of Short URL IDs to full original URLs
+ * http://localhost/s/123, http://example.com/...
+ *
+ * { 123 -> 'http://example.com/...' }
+ */
+const urlmap: Record<number, string> = {};
+
+// Actions
+
+/**
+ * Produces the shortened form of a given URL
+ * Assumption: the number of elements in urlmap never decreases
+ * Effect: updates the `urlmap` to record the url and its shortened version.
+ */
+function shortenUrl(url: string): string {
+  const id = Object.keys(urlmap).length; // number of elements in hash table
+  const short = `http://localhost:3333/s/${id}`;
+  urlmap[id] = url;
+  return short;
+}
+
+// App
+
+const app = express();
+
+
+app.post('/api/shorten', (req, res) => {
+  const original = req.body.original;
+  const short = shortenUrl(original);
+
+  res.send({
+    short: short,
+    original: original,
+  });
+});
+
+app.get('/s/:id', (req, res) => {
+  const id = Number(req.params.id);
+  const original = urlmap[id];
+  res.redirect(original);
+});
+
+const port = process.env.PORT || 3333;
+const server = app.listen(port, () => {
+  console.log(`Listening at http://localhost:${port}/api`);
+});
+server.on('error', console.error);
+```
+
+> 🛑 STOP! We have committed multiple mistakes in our design that hamper our ability to test our code. Think. How might you fix that? 
+
+Let's try it out... but how are we going to test our POST endpoint? We don't exactly have that ability in our browser's search bar.
+
+
