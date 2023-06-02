@@ -370,11 +370,12 @@ Clearly we're going to need some function with the signature `LongUrl -> ShortUr
 
 Let's use a dumb, but effective method. For a newly issued URL ending in `/s/<id>` have the shortened ID be the total number of URLs issued so far.
 
-Finally we'll use the Express library to install a new POST endpoint for creating shortened urls, and an endpoint to redirect to original URLs.
+Finally we'll use the Express library to install a new POST endpoint for creating shortened urls, use the built-in JSON parser for POST request bodies, middleware for CORS, and a GET endpoint that redirects to original URLs (the short URLs themselves).
 
 ```ts
 import express from 'express';
 import * as path from 'path';
+import cors from 'cors';
 
 // Mutable Application State
 
@@ -403,7 +404,8 @@ function shortenUrl(url: string): string {
 // App
 
 const app = express();
-
+app.use(express.json());
+app.use(cors());
 
 app.post('/api/shorten', (req, res) => {
   const original = req.body.original;
@@ -431,5 +433,78 @@ server.on('error', console.error);
 > 🛑 STOP! We have committed multiple mistakes in our design that hamper our ability to test our code. Think. How might you fix that? 
 
 Let's try it out... but how are we going to test our POST endpoint? We don't exactly have that ability in our browser's search bar.
+
+There are many options for playing with APIs:
+
+- https://www.postman.com/downloads/
+- https://insomnia.rest/download
+- https://linuxize.com/post/curl-post-request/
+
+Postman is the most popular within the org, and so we'll use it going forward.
+
+
+<img width="877" alt="image" src="https://github.com/Code-4-Community/everything/assets/23691775/2205e405-f728-4015-945d-3c10ff662460">
+
+Select POST, enter the shorten endpoint, then enter a valid JSON body, whatever URL you want. Finally, press send!
+
+<img width="855" alt="image" src="https://github.com/Code-4-Community/everything/assets/23691775/1646feff-042f-4991-b91b-2920abeb6b50">
+
+Clicking on the shortened link should then redirect you to your original url as expected!
+
+---
+
+Now, back to the frontend.
+
+
+If you previously stopped the process serving the frontend or would just like to simultaneously run the frontend and backend, then you can use the following handy Nx command:
+
+```sh
+nx run-many -t serve -p url-client url-server
+``` 
+
+We're going to finally link our two components via an HTTP request. To do that nicely, we'll use the `axios` library. Run the following in the *root directory* of the repo
+
+```sh
+yarn add axios
+```
+
+Back in our React component we update the form submit callback to actually make a request to the backend. Make sure *both* apps are running when you try to use the frontend.
+
+```ts
+const onSubmit = useCallback(
+    async (event: FormEvent) => {
+      event.preventDefault();
+
+      const response = await axios.post(`http://localhost:3333/api/shorten`, {
+        original: inputUrl,
+      });
+
+      const newUrl = response.data as Shortened; // 🚨 This should set off alarm bells in your head! Why?
+
+      setUrls([newUrl, ...urls]);
+      setInputUrl('');
+    },
+    [urls, setUrls, inputUrl, setInputUrl]
+  );
+```
+
+> 🛑 STOP! What would have happened if we had not included `app.use(cors())` on the backend? If you don't know, try removing it to see what happens... Read https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS for more.
+
+
+If you get a Axios Network Error here make sure to check the browser console to see what went wrong and adjust from there.
+
+Otherwise you should get something like below:
+
+https://github.com/Code-4-Community/everything/assets/23691775/97210720-dacc-4ee9-8ac1-ae0cd1cac00b
+
+Congratulations, you just hacked together an MVP! Start that Y-Combinator application and back your bags for Silicon Valley ⭐ 
+
+## Enhancing the user interface with a component library
+
+Chakra Khan
+
+## Refactoring for peristence
+
+Keep it SqlLite
 
 
