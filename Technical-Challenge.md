@@ -16,6 +16,9 @@ Here's an outline of what to expect:
 
 The project is designed to be finished within one focused session of coding, or over the course of multiple days as needed. There is no time limit to the challenge besides the deadline posted on our website for developer applications (visit the website for more).
 
+*The only requirement is that you're learning something new, type out the code provided instead of copy pasting*. You'll be able to learn more and absorb information better this way.
+
+Throughout the tutorial I'll link to resources that explain topics in depth if you're unfamiliar. These resources are far better than anything I would write by hand. Refer to them if you get stuck or don't understand something on a conceptual level. (i.e. what is the DOM?)
 
 ## Project Setup
 
@@ -391,7 +394,7 @@ const urlmap: Record<number, string> = {};
 
 /**
  * Produces the shortened form of a given URL
- * Assumption: the number of elements in urlmap never decreases
+ * Invariant: url is a valid URL, and does not already exist as a value in urlmap
  * Effect: updates the `urlmap` to record the url and its shortened version.
  */
 function shortenUrl(url: string): string {
@@ -616,10 +619,31 @@ export default App;
 
 Go ahead and add your own flare! This is just an example.
 
-Chakra UI also has quite a few utilities for client side input validation. You might have noticed that we haven't validated *any* input. A malicious user could easily enter a bad URL, or enter a URL that has already been encoded (possibly changing a short URL to redirect somewhere else).
+Chakra UI also has quite a few utilities for client side input validation. You might have noticed that we haven't validated *any* input.
+
+> 🛑 STOP! Is client side validation sufficient?
 
 ## Refactoring for persistence
 
-Keep it SqlLite
+Since we enhanced our frontend let's do the same with our backend. It sucks that our server has to store all these URLs in-memory. Every time the server restarts we lose all our lovely links!
+
+If we wanted to deploy this to production, we would *need* persistence. URLs aren't that important, but could you imagine losing customer data like financial grants (`#proj-constellation`) due to a server restart? Yikes.
+
+We usually use Dynamo or PostgreSQL in production, but for simplicity we'll use SQLite, which is a RDMS that runs locally on your machine. No crazy installation required.
+
+Download SQLite here: https://www.sqlite.org/download.html
+
+And download the Node bindings se we can interact with SQLite from our Typescript backend.
+
+```sh
+yarn add sqlite3
+yarn add sqlite
+```
+
+We need both libraries unfortunately.
+
+Let's look at the docs: https://www.npmjs.com/package/sqlite#usage
+
+
 
 
