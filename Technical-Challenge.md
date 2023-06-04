@@ -938,6 +938,58 @@ export default ShortenUrlForm;
 
 ```
 
+Finally lets talk about component tests, which are similar to E2E tests but generally test individual "stateless" React components. They're faster to run, easier to write, and generally comprise the majority of frontend tests.
+
+In our world, we count "pure"/"stateless" components as those whose behavior is solely determined by their props (modulo some internal useState). This definition doesn't exactly align with the real PL definition but in web dev anything goes...
+
+
+Let's do this again with the list component, we refactor just like before.
+
+> 🛑 STOP! Should the list "control" the items in the list as internal state (`useState`)? Or take them as props?
+
+Let's move the `UnorderedList` fragment, and type definition of `Shortened` into their own files:
+
+```tsx
+import { Link, ListItem, UnorderedList } from '@chakra-ui/react';
+import { Shortened } from './types';
+
+type UrlListProps = {
+  urls: Array<Shortened>;
+};
+
+export const UrlList: React.FC<UrlListProps> = ({ urls }) => {
+  return (
+    <UnorderedList id="url-list" textAlign="left">
+      {urls.map((u) => (
+        <ListItem>
+          <Link href={u.short} color="teal.500">
+            {u.short}
+          </Link>{' '}
+          - {u.original}
+        </ListItem>
+      ))}
+    </UnorderedList>
+  );
+};
+
+export default UrlList;
+
+```
+
+Then change `app.tsx`:
+
+```ts
+    <Container maxWidth="4xl" marginBlock={10} textAlign="center">
+      <Text fontSize="4xl">My URL Shortener</Text>
+      <ShortenUrlForm requestShortUrl={requestShortUrl} />
+      <UrlList urls={urls} />
+    </Container>
+```
+
+Beautiful! Only five lines.
+
+
+
 ## Epilogue
 
 Despite the few fixes we described in the previous section, there are plenty of things that could still be improved!
