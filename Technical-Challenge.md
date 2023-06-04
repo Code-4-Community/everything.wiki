@@ -13,6 +13,8 @@ Here's an outline of what to expect:
 2. Backend logic to store original URLs, and produce shortened URLs
 3. Enhancing the user interface with a component library
 4. Refactoring for peristence
+5. Tests and actual programming
+6. Epilogue
 
 The project is designed to be finished within one focused session of coding, or over the course of multiple days as needed. There is no time limit to the challenge besides the deadline posted on our website for developer applications (visit the website for more).
 
@@ -643,6 +645,153 @@ yarn add sqlite
 We need both libraries unfortunately.
 
 Let's look at the docs: https://www.npmjs.com/package/sqlite#usage
+
+Similar to how our frontend and backend are distinct and independent components of our software system, our persistent storage is too. We communicate to this system through a special Domain Specific Language (DSL) called SQL. Here are the SQL statements we'll be using for our project:
+
+```sql
+-- We need to create a table named "url" to replace our in-memory equivalent. It just has an id and the original URL
+CREATE TABLE IF NOT EXISTS url (id INTEGER PRIMARY KEY AUTOINCREMENT, original TEXT);
+
+-- When we create a new URL we need to insert a record into the table. The ID will be generated automatically, so we only need the original URL.
+INSERT INTO url (original) VALUES (?);
+
+-- Finally, when retrieving a URL by its short ID, we need to select from the table matching that ID
+SELECT original FROM url WHERE id = (?);
+```
+
+Adding this external component will require our backend to "wait" on a connection to be formed with the database. While our database is in our own file system, we follow the same process for our production databased hosted in the cloud.
+
+We introduce a small stateful function to get a connection object:
+
+```
+import sqlite3 from 'sqlite3';
+import { open } from 'sqlite';
+
+/**
+ * Initally undefined, but we will use this mutable reference to cache the connection for future use
+ * Our database contains a single table: 'url'
+ * A url has two fields: id (Int) and original (String)
+ */
+let _db;
+
+async function getDB() {
+  if (_db == null) {
+    const conn = await open({
+      filename: './urls.db',
+      driver: sqlite3.Database,
+    });
+    _db = conn;
+    await _db.run(
+      'CREATE TABLE IF NOT EXISTS url (id INTEGER PRIMARY KEY AUTOINCREMENT, original TEXT);'
+    );
+  }
+  return _db;
+}
+```
+
+Users of the database will call `getDB()` to get a connection and call methods on it. The purpose of `_db` is simply to cache the connection.
+
+
+Now we simply need to add a couple helper functions for database access and integrate them into our express app.
+
+```ts
+
+/**
+ * Produces the shortened form of a given URL
+ * Effect: updates the db to record the url and its shortened id.
+ */
+async function shortenUrl(url: string): Promise<string> {
+  const db = await getDB();
+
+  const result = await db.run('INSERT INTO url (original) VALUES (?)', url);
+  console.log(result);
+  const id = result.lastID;
+  const short = `http://localhost:3333/s/${id}`;
+
+  return short;
+}
+
+async function lookupUrl(shortenedId: number) {
+  const db = await getDB();
+
+  const result = await db.get(
+    'SELECT original FROM url WHERE id = (?)',
+    shortenedId
+  );
+  console.log(result);
+  return result.original;
+}
+
+// App
+
+const app = express();
+app.use(express.json());
+app.use(cors());
+
+app.post('/api/shorten', async (req, res) => {
+  const original = req.body.original;
+  const short = await shortenUrl(original);
+
+  res.send({
+    short: short,
+    original: original,
+  });
+});
+
+app.get('/s/:id', async (req, res) => {
+  const id = Number(req.params.id);
+  const original = await lookupUrl(id);
+  res.redirect(original);
+});
+```
+
+
+Now, go back to your app and try it out. You'll find that even after restarting the backend, previously shortened URLs still work!
+
+---
+
+Congratulations! You just built a fully functional (and pretty) MVP with persistent storage.
+
+## Tests and actual programming
+
+Everything we've done up till now is "exploratory" programming. We didn't care much about the cleanliness of our code or think about how future programmer would interact with it.
+
+In the real world, exploratory programming will get your fired. At Code4Community it means you'll have to redo a lot of work!
+
+Exploratory programming has its place. We used it here for the sake of simplicity and demonstrating how to build a web app in 2-3 files. In this section I'll briefly explain what we would expect from you on a real task.
+
+Whenever you are assigned a task:
+1. Clarify expected inputs and outputs, whether this is a component, client expectation, or function, you need to understand what you need and what you're producing.
+2. Understand the purpose of the task. What is the impact? Why is this important?
+3. Illustrate your understand with examples. What does it "look" like to have this feature completed. How will I show that this works later?
+4. Performing the task of writing code for a feature means adhering to the good coding guidelines you have already learned in Fundies 1-4.
+5. Ensure future programmers can understand the code and _know when it breaks_.
+
+Often times this process is applied to legacy code. Usually defined informally as ugly code with poor documentation and no tests.
+
+That should sound familiar! Let's try to get our frontend and backend in better shape.
+
+
+## Epilogue
+
+Despite the few fixes we described in the previous section, there are plenty of things that could still be improved!
+
+To submit this challenge:
+
+List at least three things you would do to improve the quality of the codebase *in order of importance*.
+
+Implement some kind of improvement to what you have so far. This could be as small as a README or as significant as rewriting a component in the language/framework of your choice. Here are some ideas to get you started:
+
+- The two ideas above
+- Use a different kind of persistent storage
+- Host this web app
+- Add the ability to encode URLs as QR codes
+- Diagram the components and interactions
+- Add proper input validation and output sanitization where needed
+
+
+
+
 
 
 
