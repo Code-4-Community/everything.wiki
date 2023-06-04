@@ -988,7 +988,123 @@ Then change `app.tsx`:
 
 Beautiful! Only five lines.
 
+---
 
+Now we'll learn how to write a component test using Jest and React Testing Library. Unfortunately the Nx template is slight wrong (see https://kentcdodds.com/blog/common-mistakes-with-react-testing-library#not-using-screen)
+
+Delete `app.spec.ts` and use this instead:
+
+```tsx
+import { render, screen } from '@testing-library/react';
+
+import UrlList from './url-list';
+import { Shortened } from './types';
+
+describe('UrlList', () => {
+  it('should render successfully', () => {
+    const { baseElement } = render(<UrlList urls={[]} />);
+    expect(baseElement).toBeTruthy();
+  });
+
+  it('should contain the list of URLs provided', () => {
+    const urls: Array<Shortened> = [
+      { original: 'https://c4cneu.com', short: 'http://short.com/s/0' },
+    ];
+
+    render(<UrlList urls={urls} />);
+    expect(screen.getByText(urls[0].original, { exact: false })).toBeTruthy();
+    expect(screen.getByText(urls[0].short, { exact: false })).toBeTruthy();
+  });
+});
+
+```
+
+This should look more or less the same as the Cypress test, but without API mocking. We need to pass in some props, and assert the effects of the component via interactions with the DOM.
+
+Run the test with `nx test url-client`. Compare the time it takes to run versus `nx e2e url-client-e2e`. You should see a considerable difference. This is mainly due to the fact the Cypress needs to spin up a headless browser, while Jest can use a mock virtual DOM.
+
+### Backend
+
+Once again, the backend will be more straightforward as it aligns closely to the kind of programming you've seen in classes. If you're done Fundies 2 this should be a breeze.
+
+When refactoring for testability, our primary concern should be how to seperate pure and impure code. The more we can fragment our code into purely functional parts, the easier it becomes to test.
+
+> 🛑 STOP! What impure effect is "polluting" the rest of the code in `main.ts`?
+
+One of the core flaws in this design is the lack of seperation between the core logic of the backend and dispatches to storage. We should codify this through an API.
+
+Considering how we've already split up `main.ts`, we can simply move the SQL code and actions into their own file.
+
+```ts
+import express from 'express';
+import * as path from 'path';
+import cors from 'cors';
+import { shortenUrl, lookupUrl } from './persist';
+
+...
+
+// App
+
+const app = express();
+app.use(express.json());
+app.use(cors());
+```
+
+Then, let's introduce some dependency injection, which is just a fancy term for supplying effectful dependencies at runtime, so they can be easily provided and switched out for fakes/mocks/stubs.
+
+```ts
+
+import express from 'express';
+import * as path from 'path';
+import cors from 'cors';
+import { shortenUrl, lookupUrl } from './persist';
+
+/**
+ * Stateful dependencies to inject at root.
+ */
+type MainDependencies = {
+  shortenUrl: (original: string) => Promise<string>;
+  lookupUrl: (shortId: number) => Promise<string>;
+};
+
+// Composition Root
+const deps: MainDependencies = {
+  shortenUrl,
+  lookupUrl,
+};
+
+// App
+export async function main({ shortenUrl, lookupUrl }: MainDependencies) {
+  const app = express();
+  app.use(express.json());
+  app.use(cors());
+
+  app.post('/api/shorten', async (req, res) => {
+    const original = req.body.original;
+    const short = await shortenUrl(original);
+
+    res.send({
+      short: short,
+      original: original,
+    });
+  });
+
+  app.get('/s/:id', async (req, res) => {
+    const id = Number(req.params.id);
+    const original = await lookupUrl(id);
+    res.redirect(original);
+  });
+
+  const port = process.env.PORT || 3333;
+  const server = app.listen(port, () => {
+    console.log(`Listening at http://localhost:${port}/api`);
+  });
+  server.on('error', console.error);
+}
+
+main(deps);
+
+```
 
 ## Epilogue
 
