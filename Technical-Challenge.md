@@ -771,6 +771,172 @@ Often times this process is applied to legacy code. Usually defined informally a
 
 That should sound familiar! Let's try to get our frontend and backend in better shape.
 
+### Frontend
+
+Let's start with a minor change. We'll label our important components with an id like below:
+
+```tsx
+<Container maxWidth="4xl" marginBlock={10} textAlign="center">
+      <Text fontSize="4xl">My URL Shortener</Text>
+      <form onSubmit={onSubmit}>
+        <Input
+          id="url-input"
+          size="lg"
+          marginBlock={4}
+          value={inputUrl}
+          onChange={(e) => {
+            setInputUrl(e.target.value);
+          }}
+          placeholder="www.my-super-long-url-here.com/12345"
+        />
+        <Button id="submit-btn" type="submit" colorScheme="teal" size="lg">
+          Generate
+        </Button>
+      </form>
+
+      <UnorderedList id="url-list" textAlign="left">
+        {urls.map((u) => (
+          <ListItem>
+            <Link href={u.short} color="teal.500">
+              {u.short}
+            </Link>{' '}
+            - {u.original}
+          </ListItem>
+        ))}
+      </UnorderedList>
+    </Container>
+```
+
+We're going to do an End to End (E2E) test of our frontend. These tests are usually reserved for core features, emulating real conditions as much as possible in order to be confident that the feature works. They're also cool because you get to see a robot click through your app.
+
+In a single file, we'll describe a programmatic way this robot should interact with our app (in terms of the DOM) and how our app is expected to respond. In the end we'll end up with something like below:
+
+ 
+
+https://github.com/Code-4-Community/everything/assets/23691775/0d35ab9e-0f3a-4859-98bd-59fd6d875422
+
+
+
+Nx has already configured an frontend E2E testing framework called Cypress. Head on over to `url/client-e2e/src/e2e/app.cy.ts`. Replace the file with the below:
+
+```ts
+describe('url-client', () => {
+  beforeEach(() => cy.visit('/'));
+
+  it('should generate a short url when a URL is entered', () => {
+    cy.intercept(
+      {
+        method: 'POST', // Route all GET requests
+        url: 'http://localhost:3333/api/shorten',
+      },
+      {
+        id: 0,
+        original: 'https://www.c4cneu.com',
+        short: 'http://my.url/s/0',
+      }
+    ).as('shorten');
+
+    cy.get('#url-input').type('https://www.c4cneu.com');
+    cy.get('#submit-btn').click();
+
+    cy.wait('@shorten');
+
+    cy.get('#url-list').should('include.text', '/s/0');
+  });
+});
+```
+
+
+Now we can get to work on changing those components in `app.tsx`. We can clearly identify two main components (if not more). Let's split them up.
+
+Our plan will be to extract the form into its own component. We should think about how users will use this component, and expose a nice API for them.
+
+Clearly the input field state should be encapsulated into this component, but what should be provided as props to the component?
+
+As a user, I only really care about the original URL that gets submitted when the button is clicked, and I should be able to do whatever I need to (including asynchronous tasks).
+
+So lets have our component take in a single function with the signature `(original: string) => Promise<void>`
+
+
+```tsx
+export function App() {
+  const [urls, setUrls] = useState<Array<Shortened>>([]);
+
+  const requestShortUrl = useCallback(
+    async (inputUrl: string) => {
+      const response = await axios.post(`http://localhost:3333/api/shorten`, {
+        original: inputUrl,
+      });
+
+      const newUrl = response.data as Shortened;
+
+      setUrls([newUrl, ...urls]);
+    },
+    [urls, setUrls]
+  );
+
+  return (
+    <Container maxWidth="4xl" marginBlock={10} textAlign="center">
+      <Text fontSize="4xl">My URL Shortener</Text>
+      <ShortenUrlForm requestShortUrl={requestShortUrl} />
+      <UnorderedList id="url-list" textAlign="left">
+        {urls.map((u) => (
+          <ListItem>
+            <Link href={u.short} color="teal.500">
+              {u.short}
+            </Link>{' '}
+            - {u.original}
+          </ListItem>
+        ))}
+      </UnorderedList>
+    </Container>
+  );
+}
+```
+
+```tsx
+import { Button, Input } from '@chakra-ui/react';
+import axios from 'axios';
+import react, { FormEvent, useCallback, useState } from 'react';
+
+type ShortenUrlFormProps = {
+  requestShortUrl: (original: string) => Promise<void>;
+};
+
+export const ShortenUrlForm: React.FC<ShortenUrlFormProps> = ({
+  requestShortUrl,
+}) => {
+  const [inputUrl, setInputUrl] = useState<string>('');
+  const onSubmit = useCallback(
+    async (event: FormEvent) => {
+      event.preventDefault();
+      await requestShortUrl(inputUrl);
+      setInputUrl('');
+    },
+    [inputUrl, setInputUrl]
+  );
+  return (
+    <form onSubmit={onSubmit}>
+      <Input
+        id="url-input"
+        size="lg"
+        marginBlock={4}
+        value={inputUrl}
+        onChange={(e) => {
+          setInputUrl(e.target.value);
+        }}
+        placeholder="www.my-super-long-url-here.com/12345"
+      />
+      <Button id="submit-btn" type="submit" colorScheme="teal" size="lg">
+        Generate
+      </Button>
+    </form>
+  );
+};
+
+export default ShortenUrlForm;
+
+```
 
 ## Epilogue
 
