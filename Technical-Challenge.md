@@ -1,5 +1,3 @@
-# ⚠️ Do not attempt this challenge, it is a work in progress ⚠️ 
-
 Welcome to the Code4Community technical take-home challenge.
 
 Unlike traditional take-home challenges, we aim to be fair to everyone regardless of their prior experiences. Therefore, this "challenge" will function more like a web dev tutorial. We'll walk through the creation of a fully functional web application.
@@ -1106,9 +1104,149 @@ main(deps);
 
 ```
 
+Now, we'll seperate the Express app itself from the main script which starts the server. This will allow us to observe and interact with the app independently, which is essential for testing. Let's name our new app file `app.ts`.
+
+```
+import { shortenUrl, lookupUrl } from './persist';
+import { createApp } from './app';
+
+// Composition Root
+async function main() {
+  const app = await createApp({
+    shortenUrl,
+    lookupUrl,
+  });
+
+  const port = process.env.PORT || 3333;
+  const server = app.listen(port, () => {
+    console.log(`Listening at http://localhost:${port}/api`);
+  });
+  server.on('error', console.error);
+}
+
+main();
+```
+
+```ts
+import express from 'express';
+import cors from 'cors';
+
+/**
+ * * Stateful dependencies to inject at root.
+ */
+type MainDependencies = {
+  shortenUrl: (original: string) => Promise<string>;
+  lookupUrl: (shortId: number) => Promise<string>;
+};
+
+export async function createApp({ shortenUrl, lookupUrl }: MainDependencies) {
+  const app = express();
+  app.use(express.json());
+  app.use(cors());
+
+  app.post('/api/shorten', async (req, res) => {
+    const original = req.body.original;
+    const short = await shortenUrl(original);
+
+    res.status(201).send({
+      short: short,
+      original: original,
+    });
+  });
+
+  app.get('/s/:id', async (req, res) => {
+    const id = Number(req.params.id);
+    const original = await lookupUrl(id);
+    res.redirect(original);
+  });
+
+  return app;
+}
+```
+
+Finally we're ready to test our API properly.
+
+Remember when we used Postman? Well Postman is excellent for *exploring* an API, and interacting with a live production version. However, *Postman is not a replacement for automated unit tests*!
+
+Let's learn a principled approach to API testing using `supertest`. Install it from the root directory with:
+
+```sh
+yarn add -D supertest
+```
+
+And skim the usage here: https://www.npmjs.com/package/supertest
+
+Then, add a new test file `app.spec.ts`.
+
+```ts
+import request from 'supertest';
+import { createApp } from './app';
+
+describe('App', () => {
+  let app;
+  let urls: Array<string>;
+
+  beforeEach(async () => {
+    urls = [];
+
+    const shortenUrl = async (original: string) => {
+      urls = [...urls, original];
+      return `http://localhost:3333/${urls.length}`;
+    };
+
+    const lookupUrl = async (shortId: number) => {
+      return urls[shortId];
+    };
+
+    app = await createApp({
+      shortenUrl,
+      lookupUrl,
+    });
+  });
+
+  it('should store shortened urls', async () => {
+    const original = 'www.example.com/123';
+    console.log(app);
+    const response = await request(app)
+      .post('/api/shorten')
+      .send({ original: original });
+    expect(response.status).toEqual(201);
+    expect(urls).toContain(original);
+  });
+});
+
+```
+
+Run this with `nx test url-server`.
+
+It looks like the test fails! Check the console to find out why the test is failing and fix it.
+
+Hint: POST requests are supposed to respond with status code 201. Does our POST endpoint do this?
+
+
+We've managed to test our API by mocking the unreliable effects with fast in-memory alternatives, and using `supertest` to emulate HTTP requests to the Express router without ever actually starting the server!
+
 ## Epilogue
 
-Despite the few fixes we described in the previous section, there are plenty of things that could still be improved!
+If you've completed everything so far as instructed, you've shown that you can:
+
+- Create a client side rendered web application
+- Create a RESTful API in Express
+- Write component tests for the React app
+- Write E2E tests using Cypress
+- Write unit tests for the Expresss router
+- Style React components using ChakraUI
+- Interact with REST APIs with Postman
+- Persist data to a database
+
+Not covered was:
+- Authentication and Authorization
+- Global state (Redux, Providers, Zustand) and query caching (React Query, SWR)
+- Frontend error/loading/success patterns and conditional rendering
+- Working with cloud technologies
+- Using secrets and environment variables
+- Documenting changes in code and in a README
+
 
 To submit this challenge:
 
