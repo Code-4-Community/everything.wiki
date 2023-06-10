@@ -1,6 +1,6 @@
 Welcome to the Code4Community technical take-home challenge.
 
-Unlike traditional take-home challenges, we aim to be fair to everyone regardless of their prior experiences. Therefore, this "challenge" will function more like a web dev tutorial. We'll walk through the creation of a fully functional web application.
+Unlike traditional take-home challenges, we aim to be fair to everyone regardless of their prior experiences. Therefore, this "challenge" will function more like a web dev tutorial. We'll walk through the creation of a fully functional web application. With that being said, you'll most likely come across terms or concepts that you won't be familiar with. If anything sounds new, make sure to look them up! There are tons of great resources out there and this is an important skill to have.
 
 For this challenge, you will be building a URL shortener like [bit.ly](bit.ly). Users will be able to input any URL they would like, and your service will produce a shorter URL that redirects to the original URL.
 
@@ -82,7 +82,7 @@ Run `nx serve url-client` in the root directory to start the React app, then nav
 
 <img width="1612" alt="image" src="https://github.com/Code-4-Community/everything/assets/23691775/809f6864-ae8d-411e-9d14-163c11158fff">
 
-As you can see, Nx has a beautiful default welcome page. Let's see the source code. Navigate to `/src/app/app.tsx` and make the following change:
+As you can see, Nx has a beautiful default welcome page. Let's see the source code. Navigate to `/client/src/app/app.tsx` and make the following change:
 
 ```diff
 import styles from './app.module.css';
@@ -105,7 +105,7 @@ And you should get the much less beautiful page below:
 
 <img width="1707" alt="image" src="https://github.com/Code-4-Community/everything/assets/23691775/ee3a512a-b491-4063-b1b0-7eaea587590e">
 
-For beginners to HTML and React, we just changed a source file and it automatically updated on our browser! We deleted the existing page by removing the `NxWelcome` component, and introduced an `h1` (Heading 1) tag with text of our own.
+For beginners to HTML and React, we just changed a source file and it automatically updated on our browser! We deleted the existing page by removing the `NxWelcome` component, and introduced an `h1` (Heading 1) tag with text of our own. If you're not familiar with React or want a refresher, watch a video or two on it, like [this](https://www.youtube.com/watch?v=N3AkSS5hXMA) one.
 
 ---
 
@@ -160,9 +160,9 @@ type Shortened = {
 
 Now we can hook up the rest of the form together, and save local `Shortened` input to be displayed back to the user.
 
-To do this we'll need to use React "hooks", which efficiently repaint our webpage based on data and events from the user.
+To do this we'll need to use React [hooks](https://react.dev/reference/react), which efficiently repaint our webpage based on data and events from the user.
 
-One of the most common is `useState`, which stores local state for that React component. Let's add a state hook for the text input for a quick example:
+One of the most common is [`useState`](https://react.dev/reference/react/useState), which stores local state for that React component. Let's add a state hook for the text input for a quick example:
 
 ```tsx
 
@@ -182,7 +182,7 @@ export function App() {
             setInputUrl(e.target.value);
           }}
           placeholder="www.my-super-long-url-here.com/12345"
-        />
+        />fuse
         <button type="submit">Generate</button>
       </form>
       ...
@@ -191,7 +191,7 @@ export function App() {
 
 https://github.com/Code-4-Community/everything/assets/23691775/903e719d-cfe0-4de3-9856-8a72b4926e2f
 
-The other hook we'll learn about is `useCallback`, which comes in handy when using higher order functions. You might have noticed that pressing the submit button will reload the page. This isn't ideal! Let's fix that and take a closer look at how the browser really works.
+The other hook we'll learn about is [`useCallback`](https://react.dev/reference/react/useCallback), which comes in handy when using higher order functions. You might have noticed that pressing the submit button will reload the page. This isn't ideal! Let's fix that and take a closer look at how the browser really works.
 
 ```tsx
 
@@ -221,15 +221,14 @@ https://github.com/Code-4-Community/everything/assets/23691775/4b2254f0-8eff-4ed
 
 Objects like these are propagated from elements, which bubble up the element tree (DOM) to an event handler, which determines what to do by either default behavior or a provided callback function.
 
-The default behavior for forms is to `POST` the data, which causes a page refresh. We don't want to do that so we `.preventDefault()`.
+The default behavior for forms is to [`POST`](https://www.w3schools.com/tags/ref_httpmethods.asp
+) the data, which causes a page refresh. We don't want to do that so we `.preventDefault()`.
 
 ---
 
 With that, we have all the ingredients we need to produce a minimal UI. With a few more uses of hooks we can get a functional UI:
 
 ```tsx
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-
 import { FormEvent, useCallback, useState } from 'react';
 
 type Shortened = {
@@ -307,7 +306,7 @@ Now serve the backend!
 nx serve url-server
 ```
 
-And go into your browser and visit http://localhost:3333
+And go into your browser and visit http://localhost:3333/api
 
 <img width="554" alt="image" src="https://github.com/Code-4-Community/everything/assets/23691775/a3abe468-67da-4596-a411-5d19cd22927f">
 
@@ -323,11 +322,10 @@ The message, pretty printed in your browser, is represented by the following JSO
 }
 ```
 
-Go to `url/server/src/main.ts` and edit it to see the JSON response change:
+Go to `/server/src/main.ts` and edit it to see the JSON response change:
 
 ```diff
 import express from 'express';
-import * as path from 'path';
 
 const app = express();
 
@@ -371,13 +369,12 @@ and if successful, will respond with an HTTP status code of 201 with the JSON re
 
 Clearly we're going to need some function with the signature `LongUrl -> ShortUrl`. We'll also need to store this state within the Express application.
 
-Let's use a dumb, but effective method. For a newly issued URL ending in `/s/<id>` have the shortened ID be the total number of URLs issued so far.
+Let's use a dumb, but effective method. For a newly issued URL `http://localhost:3333/s/<id>`, have the `<id>` be the total number of URLs issued so far. For example, if we have already issued 10 shortened URLs, then the 11th URL would be `http://localhost:3333/s/10`.
 
-Finally we'll use the Express library to install a new POST endpoint for creating shortened urls, use the built-in JSON parser for POST request bodies, middleware for CORS, and a GET endpoint that redirects to original URLs (the short URLs themselves).
+Finally we'll use the Express library to install a new `POST` endpoint for creating shortened urls, use the built-in JSON parser for `POST` request bodies, middleware for CORS, and a `GET` endpoint that redirects to original URLs (the long URLs themselves).
 
 ```ts
 import express from 'express';
-import * as path from 'path';
 import cors from 'cors';
 
 // Mutable Application State
@@ -465,7 +462,7 @@ If you previously stopped the process serving the frontend or would just like to
 nx run-many -t serve -p url-client url-server
 ``` 
 
-We're going to finally link our two components via an HTTP request. To do that nicely, we'll use the `axios` library. Run the following in the *root directory* of the repo
+We're going to finally link our two components via an HTTP request. To do that nicely, we'll use the [`axios`](https://axios-http.com/docs/intro) library. Run the following in the *root directory* of the repo
 
 ```sh
 yarn add axios
@@ -494,17 +491,17 @@ const onSubmit = useCallback(
 > 🛑 STOP! What would have happened if we had not included `app.use(cors())` on the backend? If you don't know, try removing it to see what happens... Read https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS for more.
 
 
-If you get a Axios Network Error here make sure to check the browser console to see what went wrong and adjust from there.
+If you get an Axios Network Error here make sure to check the browser console to see what went wrong and adjust from there.
 
 Otherwise you should get something like below:
 
 https://github.com/Code-4-Community/everything/assets/23691775/97210720-dacc-4ee9-8ac1-ae0cd1cac00b
 
-Congratulations, you just hacked together an MVP! Start that Y-Combinator application and back your bags for Silicon Valley ⭐ 
+Congratulations, you just hacked together an MVP! Start that Y-Combinator application and pack your bags for Silicon Valley ⭐ 
 
 ## Enhancing the user interface with a component library
 
-Right now our frontend is function but ugly.
+Right now our frontend is functional but ugly.
 
 Our newest projects use [Chakra UI](https://chakra-ui.com/). Chakra is a simple and customizable component library.
 
@@ -537,15 +534,13 @@ root.render(
 
 Now we can use Chakra. We style our components by passing specific props to Chakra components. 
 
-Check out the Chakra docs for more details https://chakra-ui.com/docs/styled-system/style-props
+Check out the Chakra docs for more details: https://chakra-ui.com/docs/styled-system/style-props
 
 I'll leave the exact styling up as a creative exercise, but this is what I came up with:
 
 <img width="1620" alt="image" src="https://github.com/Code-4-Community/everything/assets/23691775/a061b9f1-24d5-4d87-916c-488c5f39f71b">
 
 ```tsx
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-
 import { FormEvent, useCallback, useState } from 'react';
 import axios from 'axios';
 import {
@@ -627,13 +622,13 @@ Chakra UI also has quite a few utilities for client side input validation. You m
 
 Since we enhanced our frontend let's do the same with our backend. It sucks that our server has to store all these URLs in-memory. Every time the server restarts we lose all our lovely links!
 
-If we wanted to deploy this to production, we would *need* persistence. URLs aren't that important, but could you imagine losing customer data like financial grants (`#proj-constellation`) due to a server restart? Yikes.
+If we wanted to deploy this to production, we would *need* persistence. URLs aren't that important, but could you imagine losing customer data like financial grants due to a server restart? Yikes.
 
 We usually use Dynamo or PostgreSQL in production, but for simplicity we'll use SQLite, which is a RDMS that runs locally on your machine. No crazy installation required.
 
 Download SQLite here: https://www.sqlite.org/download.html
 
-And download the Node bindings se we can interact with SQLite from our Typescript backend.
+And download the Node bindings so we can interact with SQLite from our Typescript backend.
 
 ```sh
 yarn add sqlite3
@@ -647,13 +642,13 @@ Let's look at the docs: https://www.npmjs.com/package/sqlite#usage
 Similar to how our frontend and backend are distinct and independent components of our software system, our persistent storage is too. We communicate to this system through a special Domain Specific Language (DSL) called SQL. Here are the SQL statements we'll be using for our project:
 
 ```sql
--- We need to create a table named "url" to replace our in-memory equivalent. It just has an id and the original URL
+-- We need to create a table named "url" to replace our in-memory equivalent. It just has an id and the original URL.
 CREATE TABLE IF NOT EXISTS url (id INTEGER PRIMARY KEY AUTOINCREMENT, original TEXT);
 
 -- When we create a new URL we need to insert a record into the table. The ID will be generated automatically, so we only need the original URL.
 INSERT INTO url (original) VALUES (?);
 
--- Finally, when retrieving a URL by its short ID, we need to select from the table matching that ID
+-- Finally, when retrieving a URL by its short ID, we need to select from the table matching that ID.
 SELECT original FROM url WHERE id = (?);
 ```
 
@@ -661,7 +656,7 @@ Adding this external component will require our backend to "wait" on a connectio
 
 We introduce a small stateful function to get a connection object:
 
-```
+```tsx
 import sqlite3 from 'sqlite3';
 import { open } from 'sqlite';
 
@@ -771,7 +766,7 @@ That should sound familiar! Let's try to get our frontend and backend in better 
 
 ### Frontend
 
-Let's start with a minor change. We'll label our important components with an id like below:
+Let's start with a minor change. We'll label our important components with an `id` like below:
 
 ```tsx
 <Container maxWidth="4xl" marginBlock={10} textAlign="center">
@@ -853,7 +848,7 @@ Clearly the input field state should be encapsulated into this component, but wh
 
 As a user, I only really care about the original URL that gets submitted when the button is clicked, and I should be able to do whatever I need to (including asynchronous tasks).
 
-So lets have our component take in a single function with the signature `(original: string) => Promise<void>`
+So let's have our component take in a single function with the signature `(original: string) => Promise<void>`
 
 
 ```tsx
@@ -894,8 +889,7 @@ export function App() {
 
 ```tsx
 import { Button, Input } from '@chakra-ui/react';
-import axios from 'axios';
-import react, { FormEvent, useCallback, useState } from 'react';
+import { FormEvent, useCallback, useState } from 'react';
 
 type ShortenUrlFormProps = {
   requestShortUrl: (original: string) => Promise<void>;
@@ -936,16 +930,16 @@ export default ShortenUrlForm;
 
 ```
 
-Finally lets talk about component tests, which are similar to E2E tests but generally test individual "stateless" React components. They're faster to run, easier to write, and generally comprise the majority of frontend tests.
+Finally let's talk about component tests, which are similar to E2E tests but generally test individual "stateless" React components. They're faster to run, easier to write, and generally comprise the majority of frontend tests.
 
-In our world, we count "pure"/"stateless" components as those whose behavior is solely determined by their props (modulo some internal useState). This definition doesn't exactly align with the real PL definition but in web dev anything goes...
+In our world, we count "pure"/"stateless" components as those whose behavior is solely determined by their props (modulo some internal `useState`). This definition doesn't exactly align with the real PL definition but in web dev anything goes...
 
 
 Let's do this again with the list component, we refactor just like before.
 
 > 🛑 STOP! Should the list "control" the items in the list as internal state (`useState`)? Or take them as props?
 
-Let's move the `UnorderedList` fragment, and type definition of `Shortened` into their own files:
+Let's move the `UnorderedList` fragment and type definition of `Shortened` into their own files:
 
 ```tsx
 import { Link, ListItem, UnorderedList } from '@chakra-ui/react';
@@ -957,7 +951,7 @@ type UrlListProps = {
 
 export const UrlList: React.FC<UrlListProps> = ({ urls }) => {
   return (
-    <UnorderedList id="url-list" textAlign="left">
+    <UnorderedList id="urlList" textAlign="left">
       {urls.map((u) => (
         <ListItem>
           <Link href={u.short} color="teal.500">
@@ -971,12 +965,11 @@ export const UrlList: React.FC<UrlListProps> = ({ urls }) => {
 };
 
 export default UrlList;
-
 ```
 
 Then change `app.tsx`:
 
-```ts
+```tsx
     <Container maxWidth="4xl" marginBlock={10} textAlign="center">
       <Text fontSize="4xl">My URL Shortener</Text>
       <ShortenUrlForm requestShortUrl={requestShortUrl} />
@@ -990,7 +983,7 @@ Beautiful! Only five lines.
 
 Now we'll learn how to write a component test using Jest and React Testing Library. Unfortunately the Nx template is slight wrong (see https://kentcdodds.com/blog/common-mistakes-with-react-testing-library#not-using-screen)
 
-Delete `app.spec.ts` and use this instead:
+Delete the contents of `app.spec.tsx` and use this instead:
 
 ```tsx
 import { render, screen } from '@testing-library/react';
@@ -1031,11 +1024,10 @@ When refactoring for testability, our primary concern should be how to seperate 
 
 One of the core flaws in this design is the lack of seperation between the core logic of the backend and dispatches to storage. We should codify this through an API.
 
-Considering how we've already split up `main.ts`, we can simply move the SQL code and actions into their own file.
+Considering how we've already split up `main.ts`, we can simply move the SQL code and actions into their own file and export the actions.
 
 ```ts
 import express from 'express';
-import * as path from 'path';
 import cors from 'cors';
 import { shortenUrl, lookupUrl } from './persist';
 
@@ -1053,7 +1045,6 @@ Then, let's introduce some dependency injection, which is just a fancy term for 
 ```ts
 
 import express from 'express';
-import * as path from 'path';
 import cors from 'cors';
 import { shortenUrl, lookupUrl } from './persist';
 
@@ -1106,7 +1097,7 @@ main(deps);
 
 Now, we'll seperate the Express app itself from the main script which starts the server. This will allow us to observe and interact with the app independently, which is essential for testing. Let's name our new app file `app.ts`.
 
-```
+```ts
 import { shortenUrl, lookupUrl } from './persist';
 import { createApp } from './app';
 
@@ -1148,7 +1139,7 @@ export async function createApp({ shortenUrl, lookupUrl }: MainDependencies) {
     const original = req.body.original;
     const short = await shortenUrl(original);
 
-    res.status(201).send({
+    res.status(200).send({
       short: short,
       original: original,
     });
@@ -1221,7 +1212,7 @@ Run this with `nx test url-server`.
 
 It looks like the test fails! Check the console to find out why the test is failing and fix it.
 
-Hint: POST requests are supposed to respond with status code 201. Does our POST endpoint do this?
+Hint: `POST` requests are supposed to respond with status code 201. Does our POST endpoint do this?
 
 
 We've managed to test our API by mocking the unreliable effects with fast in-memory alternatives, and using `supertest` to emulate HTTP requests to the Express router without ever actually starting the server!
@@ -1254,17 +1245,9 @@ List at least three things you would do to improve the quality of the codebase *
 
 Implement some kind of improvement to what you have so far. This could be as small as a README or as significant as rewriting a component in the language/framework of your choice. Here are some ideas to get you started:
 
-- The two ideas above
+- The ideas above
 - Use a different kind of persistent storage
 - Host this web app
 - Add the ability to encode URLs as QR codes
 - Diagram the components and interactions
 - Add proper input validation and output sanitization where needed
-
-
-
-
-
-
-
-
