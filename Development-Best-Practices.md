@@ -1,4 +1,173 @@
-TODO: write about how to code and manage teams at C4C (in progress)
+# TODO Working Through a Ticket
+### Development
+### Testing
+### Submitting + Merging a PR
+
+# Code Style + Best Practices
+### General
+* Use descriptive and meaningful names for variables, functions, classes, and other identifiers.
+```tsx
+// confusing
+const str = 'Hi!';
+const fac = 0.10;
+// unclear purpose (unless these are established relevant constants app-wide)
+const hi = 'Hi!'
+const oneTenth = 0.10;
+// readable + maintainable
+const headerGreeting = 'Hi!';
+const toDecimalFactor = 0.10;
+```
+* Use:
+  * `camelCase` for variable and function names
+  * `PascalCase` for class, component, interface, and enum names
+  * `UPPER_CASE_SNAKE_CASE` for global constants and enum values
+  * Singular nouns for enums
+  * Plural nouns for dicts
+```tsx
+enum DogBreed {
+  GOLDEN_RETRIEVER ='Golden Retriever',
+  BOXER = 'Boxer',
+  HUSKY = 'Husky'
+};
+const BASE_GROOMING_PRICES = {
+  [DogBreed.GOLDEN_RETRIEVER]: 20,
+  [DogBreed.BOXER]: 10,
+  [DogBreed.HUSKY]: 30
+};
+const STATE_TAX_RATE = 1.2;
+
+interface Dog {
+  readonly name: string,
+  readonly breed: DogBreed,
+  readonly color: string
+};
+
+interface ReceiptProps {
+  readonly customerName: string;
+  readonly dogs: Dog[];
+};
+
+const Receipt = ({customerName, dogs}: ReceiptProps): JSX.Element => {
+  const printGroomingPrice = (dogName: string, dogBreed: DogBreed): string => {
+      const price = BASE_GROOMING_PRICES[dogBreed] * STATE_TAX_RATE;
+      return `${dogName}: ${price}`;
+  };
+
+  return (
+      //...
+  );
+}
+```
+* Prefer string interpolation using template literals over string concatenation with the `+` operator.
+```tsx
+// lengthy
+const amountPaid = itemPrice * taxRate + tip;
+const receiptString = customerName + ' paid $' + amountPaid + ' for ' + itemName + '.';
+// easier
+const receiptString = `${customerName} paid $${itemPrice * taxRate + tip} for ${itemName}.`;
+```
+* Use object destructuring to extract specific properties from objects in a concise and readable manner.
+```tsx
+// messier
+const printName = (person: Person) => {
+  return `Hi ${person.firstName} ${person.lastName}!`;
+}
+// cleaner
+const printName = ({firstName, lastName}: Person) => {
+  return `Hi ${firstName} ${lastName}!`;
+}
+```
+* Use type annotations when declaring variables, function parameters, and function return types to provide clarity and improve code maintainability.
+* Create interfaces when built-in types are insufficient (ex. for objects, including component props).
+  * Extend types when possible.
+```tsx
+interface PaymentInfoProps {
+  readonly cardType: string,
+  readonly lastFourCardDigits: number,
+  readonly billingAddress: string,
+  readonly billingState: string,
+  readonly billingZip: string
+};
+
+// requires updating both if PaymentInfoProps changes
+interface ReceiptProps extends PaymentInfoProps {
+  readonly customerName: string;
+  readonly dogs: Dog[];
+  readonly cardType: string,
+  readonly lastFourCardDigits: number,
+  readonly billingAddress: string,
+  readonly billingState: string,
+  readonly billingZip: string
+};
+
+// more readable and maintainable
+interface ReceiptProps extends PaymentInfoProps {
+  readonly customerName: string;
+  readonly dogs: Dog[];
+};
+```
+* Avoid using the any type unless absolutely necessary, as it bypasses type checking and may lead to runtime errors.
+
+### Frontend
+* Use the pattern `[x, setX]` for `useState`
+```tsx
+// confusing in later use - are the two related?
+const [userName, newName] = useState('');
+// readable
+const [userName, setUserName] = useState('');
+```
+* Destructure component props for readability unless you only need to pass them in bulk to another component.
+```tsx
+// PaymentInfo.tsx
+interface PaymentInfoProps {
+  readonly cardType: string,
+  readonly lastFourCardDigits: number,
+  readonly billingAddress: string,
+  readonly billingState: string,
+  readonly billingZip: string
+};
+
+const PaymentInfo = ({cardType, lastFourCardDigits, billingAddress, billingState, billingZip}: PaymentInfoProps): JSX.Element => {
+  return (
+    //...
+  );
+};
+
+// Receipt.tsx
+interface ReceiptProps extends PaymentInfoProps {
+  readonly customerName: string;
+  readonly dogs: Dog[];
+};
+
+const Receipt = ({customerName, dogs, ...props}: ReceiptProps): JSX.Element => {
+  return (
+      <>
+        <p>{customerName}</p>
+        {dogs.map(
+          //...
+        )}
+        <PaymentInfo {...props} />
+      </>
+  );
+}
+```
+
+#### Organization
+* Maintain two folders under src: components and pages.
+  * components contains components that can be reused across the application, with one folder per component
+  * pages contains components that make up pages within the application, with one folder per page
+* Name folders within components and pages in camelCase after the component it contains. Name the file containing the main component ‘index.tsx’. This enables a clean import and makes it easy for developers to find the component they’re looking for:
+```tsx
+import Receipt from 'components/receipt';
+// rather than something like
+import { Receipt } from 'components/receiptDisplay/mainComponent.tsx';
+```
+* Break discrete logical or presentational operations into sub-components (think helper functions).
+* Have one component per file to maintain readability - even though it may seem unnecessary to isolate a relatively small component related to a single page, the page’s file can become incredibly difficult to read over time and invites merge conflicts with other dev's PRs.
+* Place any types or constants used across components in a ‘types.ts’ and/or ‘constants.ts’ file under src.
+#### TODO Styling with Chakra UI
+### TODO Backend
+### TODO Documentation
 
 # Reviewing PRs
 
